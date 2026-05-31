@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NéoMonitor — Incubateur Néonatal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   VARIABLES & RESET
+============================================================ */
+:root {
+  --bg:        #0a0e14;
+  --bg2:       #0f1520;
+  --bg3:       #151d2e;
+  --card:      #111827;
+  --border:    rgba(99,179,237,0.12);
+  --border2:   rgba(99,179,237,0.22);
+  --accent:    #38bdf8;
+  --accent2:   #7dd3fc;
+  --green:     #34d399;
+  --red:       #f87171;
+  --orange:    #fb923c;
+  --yellow:    #fbbf24;
+  --text:      #e2e8f0;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+  --glow:      rgba(56,189,248,0.15);
+  --glow-r:    rgba(248,113,113,0.2);
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r:         12px;
+  --r2:        20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   BACKGROUND AMBIANCE
+============================================================ */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(56,189,248,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(52,211,153,0.04) 0%, transparent 60%);
+}
+
+/* ============================================================
+   LAYOUT
+============================================================ */
+.app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+
+/* ============================================================
+   HEADER
+============================================================ */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 0 32px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 36px;
+  gap: 20px; flex-wrap: wrap;
+}
+
+.logo-block { display: flex; align-items: center; gap: 16px; }
+
+.logo-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(52,211,153,0.15));
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  display: grid; place-items: center;
+  font-size: 22px;
+  box-shadow: 0 0 20px rgba(56,189,248,0.1);
+}
+
+.logo-text h1 {
+  font-family: var(--font-head);
+  font-size: 1.5rem; font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.logo-text span {
+  font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em;
+}
+
+.header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+.connection-form { display: flex; align-items: center; gap: 8px; }
+
+.connection-form input {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-mono); font-size: 0.8rem;
+  padding: 8px 12px; border-radius: 8px; width: 200px;
+  outline: none; transition: border 0.2s;
+}
+.connection-form input:focus { border-color: var(--accent); }
+.connection-form input::placeholder { color: var(--muted); }
+
+.btn {
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500;
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border2);
+  background: rgba(56,189,248,0.08); color: var(--accent);
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn:hover { background: rgba(56,189,248,0.16); border-color: var(--accent); }
+.btn.danger { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.07); }
+.btn.danger:hover { background: rgba(248,113,113,0.15); }
+.btn.success { color: var(--green); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.07); }
+
+.status-dot {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.75rem; color: var(--muted2);
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); flex-shrink: 0;
+}
+.dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse-dot 2s infinite; }
+.dot.alarm     { background: var(--red);   box-shadow: 0 0 8px var(--red);   animation: blink 0.6s infinite; }
+.dot.sim       { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.5} }
+@keyframes blink     { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ============================================================
+   ALARM BANNER
+============================================================ */
+.alarm-banner {
+  display: none; align-items: center; gap: 16px;
+  background: linear-gradient(90deg, rgba(248,113,113,0.12), rgba(248,113,113,0.06));
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: var(--r); padding: 14px 20px;
+  margin-bottom: 28px;
+  animation: alarm-glow 1s ease infinite alternate;
+}
+.alarm-banner.active { display: flex; }
+.alarm-banner .alarm-icon { font-size: 1.4rem; flex-shrink: 0; }
+.alarm-banner .alarm-msg { flex: 1; }
+.alarm-banner .alarm-msg strong { color: var(--red); font-size: 0.85rem; display: block; }
+.alarm-banner .alarm-msg span  { color: var(--muted2); font-size: 0.75rem; }
+
+@keyframes alarm-glow {
+  from { box-shadow: 0 0 10px rgba(248,113,113,0.1); }
+  to   { box-shadow: 0 0 25px rgba(248,113,113,0.25); }
+}
+
+/* ============================================================
+   METRIC CARDS (top row)
+============================================================ */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; margin-bottom: 28px;
+}
+
+.metric-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 24px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.metric-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-c, var(--accent)), transparent);
+  opacity: 0.5;
+}
+.metric-card.ok   { --accent-c: var(--green); }
+.metric-card.warn { --accent-c: var(--orange); border-color: rgba(251,146,60,0.3); }
+.metric-card.crit { --accent-c: var(--red);    border-color: rgba(248,113,113,0.4); box-shadow: 0 0 20px var(--glow-r); }
+
+.metric-label {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.metric-label .icon { font-size: 0.85rem; }
+
+.metric-value {
+  font-family: var(--font-head); font-size: 2.4rem; font-weight: 700;
+  line-height: 1; letter-spacing: -0.04em;
+  color: var(--accent-c, var(--text));
+}
+.metric-value .unit { font-size: 1rem; font-weight: 400; color: var(--muted2); margin-left: 4px; }
+
+.metric-sub {
+  font-size: 0.7rem; color: var(--muted); margin-top: 8px;
+}
+.metric-sub .range { color: var(--muted2); }
+
+.metric-bar {
+  margin-top: 12px; height: 3px; background: var(--bg3);
+  border-radius: 2px; overflow: hidden;
+}
+.metric-bar-fill {
+  height: 100%; border-radius: 2px;
+  background: var(--accent-c, var(--accent));
+  transition: width 0.5s ease;
+}
+
+.metric-na {
+  font-family: var(--font-head); font-size: 1.8rem; font-weight: 700;
+  color: var(--muted); letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   CHARTS SECTION
+============================================================ */
+.charts-section {
+  display: grid; grid-template-columns: 2fr 1fr;
+  gap: 20px; margin-bottom: 28px;
+}
+
+@media (max-width: 900px) { .charts-section { grid-template-columns: 1fr; } }
+
+.chart-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 24px;
+}
+
+.card-title {
+  font-family: var(--font-head); font-size: 0.85rem; font-weight: 600;
+  color: var(--muted2); text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+}
+
+.chart-wrap { position: relative; height: 220px; }
+
+/* ============================================================
+   ACTUATORS + STATUS
+============================================================ */
+.bottom-section {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px; margin-bottom: 28px;
+}
+@media (max-width: 900px) { .bottom-section { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .bottom-section { grid-template-columns: 1fr; } }
+
+.section-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 24px;
+}
+
+/* Actuator toggles */
+.actuator-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.actuator-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+.act-info { display: flex; align-items: center; gap: 12px; }
+.act-icon { font-size: 1.4rem; }
+.act-label { font-size: 0.82rem; color: var(--text); }
+.act-sub   { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+.toggle {
+  position: relative; width: 44px; height: 24px;
+  cursor: pointer; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-slider {
+  position: absolute; inset: 0; border-radius: 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  transition: all 0.3s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--muted); transition: all 0.3s;
+}
+.toggle input:checked + .toggle-slider {
+  background: rgba(52,211,153,0.2); border-color: var(--green);
+}
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(20px); background: var(--green);
+}
+
+/* Seuils */
+.threshold-form { display: flex; flex-direction: column; gap: 12px; }
+
+.thr-row { display: flex; flex-direction: column; gap: 4px; }
+.thr-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.thr-inputs { display: flex; gap: 8px; align-items: center; }
+.thr-input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-mono); font-size: 0.8rem;
+  padding: 7px 10px; border-radius: 8px; outline: none;
+  text-align: center; transition: border 0.2s;
+}
+.thr-input:focus { border-color: var(--accent); }
+.thr-sep { color: var(--muted); font-size: 0.75rem; }
+.thr-unit { color: var(--muted); font-size: 0.72rem; min-width: 20px; }
+
+.apply-btn {
+  width: 100%; margin-top: 8px;
+  background: rgba(56,189,248,0.08); border: 1px solid var(--border2);
+  color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem;
+  padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+}
+.apply-btn:hover { background: rgba(56,189,248,0.16); }
+
+/* Log */
+.log-box {
+  height: 180px; overflow-y: auto;
+  font-size: 0.72rem; color: var(--muted2);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.log-box::-webkit-scrollbar { width: 4px; }
+.log-box::-webkit-scrollbar-track { background: var(--bg3); border-radius: 2px; }
+.log-box::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.log-entry { display: flex; gap: 8px; line-height: 1.4; }
+.log-ts   { color: var(--muted); flex-shrink: 0; }
+.log-ok   { color: var(--green); }
+.log-warn { color: var(--orange); }
+.log-crit { color: var(--red); }
+
+/* ============================================================
+   STATS BOARD
+============================================================ */
+.stats-board {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 28px;
+}
+@media (max-width: 700px) { .stats-board { grid-template-columns: repeat(2, 1fr); } }
+
+.stat-pill {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-pill .sp-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.stat-pill .sp-value { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; color: var(--text); }
+
+/* ============================================================
+   FOOTER
+============================================================ */
+footer {
+  border-top: 1px solid var(--border); padding-top: 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.7rem; color: var(--muted); flex-wrap: wrap; gap: 10px;
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 480px) {
+  header { flex-direction: column; align-items: flex-start; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+  .metric-value { font-size: 1.8rem; }
+}
+
+/* ============================================================
+   MODAL OVERLAY (notifications)
+============================================================ */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r); padding: 14px 20px;
+  font-size: 0.8rem; color: var(--text);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  transform: translateY(20px); opacity: 0;
+  transition: all 0.3s; pointer-events: none; z-index: 999;
+  max-width: 300px;
+}
+.toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <div class="logo-icon">🫁</div>
+      <div class="logo-text">
+        <h1>NéoMonitor</h1>
+        <span>Surveillance Incubateur Néonatal</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="connection-form">
+        <input type="text" id="espIP" placeholder="192.168.1.xxx (IP ESP32)" value="">
+        <button class="btn" onclick="connectToESP()">Connecter</button>
+        <button class="btn danger" onclick="disconnectESP()" id="btnDisconnect" style="display:none">Déconnecter</button>
+      </div>
+      <div class="status-dot">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Simulation locale</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ALARM BANNER -->
+  <div class="alarm-banner" id="alarmBanner">
+    <div class="alarm-icon">⚠️</div>
+    <div class="alarm-msg">
+      <strong id="alarmTitle">ALARME ACTIVE</strong>
+      <span id="alarmReason">—</span>
+    </div>
+    <button class="btn danger" onclick="resetAlarm()">Acquitter</button>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics-grid">
+    <div class="metric-card" id="card-tempBaby">
+      <div class="metric-label"><span class="icon">🌡️</span> Température Bébé</div>
+      <div class="metric-value" id="val-tempBaby">
+        <span id="num-tempBaby">—</span><span class="unit">°C</span>
+      </div>
+      <div class="metric-sub">Seuil : <span class="range" id="range-tempBaby">36.0 – 37.5°C</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" id="bar-tempBaby" style="width:0%"></div></div>
+    </div>
+
+    <div class="metric-card" id="card-tempIncub">
+      <div class="metric-label"><span class="icon">📦</span> Température Enceinte</div>
+      <div class="metric-value" id="val-tempIncub">
+        <span id="num-tempIncub">—</span><span class="unit">°C</span>
+      </div>
+      <div class="metric-sub">Seuil : <span class="range" id="range-tempIncub">32.0 – 36.0°C</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" id="bar-tempIncub" style="width:0%"></div></div>
+    </div>
+
+    <div class="metric-card" id="card-humidity">
+      <div class="metric-label"><span class="icon">💧</span> Humidité</div>
+      <div class="metric-value">
+        <span id="num-humidity">—</span><span class="unit">%</span>
+      </div>
+      <div class="metric-sub">Seuil : <span class="range" id="range-humidity">50 – 70%</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" id="bar-humidity" style="width:0%"></div></div>
+    </div>
+
+    <div class="metric-card" id="card-status">
+      <div class="metric-label"><span class="icon">🔋</span> État Système</div>
+      <div class="metric-value" id="val-status" style="font-size:1.6rem; color: var(--green)">OK</div>
+      <div class="metric-sub" id="sub-status">Tous paramètres normaux</div>
+      <div class="metric-sub" id="sub-uptime" style="margin-top:4px">Uptime : —</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-section">
+    <div class="chart-card">
+      <div class="card-title">📈 Historique Températures</div>
+      <div class="chart-wrap">
+        <canvas id="chartTemp"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">💧 Historique Humidité</div>
+      <div class="chart-wrap">
+        <canvas id="chartHumid"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: ACTUATORS + THRESHOLDS + LOG -->
+  <div class="bottom-section">
+
+    <!-- Actuators -->
+    <div class="section-card">
+      <div class="card-title">⚙️ Actionneurs</div>
+      <div class="actuator-row">
+        <div class="act-info">
+          <span class="act-icon">🌀</span>
+          <div>
+            <div class="act-label">Ventilateur</div>
+            <div class="act-sub" id="fan-sub">GPIO26 · Relais</div>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-fan" onchange="controlActuator('fan', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="actuator-row">
+        <div class="act-info">
+          <span class="act-icon">💦</span>
+          <div>
+            <div class="act-label">Humidificateur</div>
+            <div class="act-sub" id="hum-sub">GPIO25 · MOSFET</div>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-hum" onchange="controlActuator('humidifier', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="actuator-row">
+        <div class="act-info">
+          <span class="act-icon">🔔</span>
+          <div>
+            <div class="act-label">Alarme</div>
+            <div class="act-sub" id="alarm-sub">GPIO13 · Buzzer</div>
+          </div>
+        </div>
+        <div class="dot" id="alarm-dot" style="width:10px;height:10px;margin-right:8px"></div>
+      </div>
+    </div>
+
+    <!-- Thresholds -->
+    <div class="section-card">
+      <div class="card-title">🎚️ Seuils Cliniques</div>
+      <div class="threshold-form">
+        <div class="thr-row">
+          <div class="thr-label">Temp. Bébé (°C)</div>
+          <div class="thr-inputs">
+            <input class="thr-input" id="thr-tempMin" type="number" value="36.0" step="0.1">
+            <span class="thr-sep">→</span>
+            <input class="thr-input" id="thr-tempMax" type="number" value="37.5" step="0.1">
+            <span class="thr-unit">°C</span>
+          </div>
+        </div>
+        <div class="thr-row">
+          <div class="thr-label">Temp. Enceinte (°C)</div>
+          <div class="thr-inputs">
+            <input class="thr-input" id="thr-incubMin" type="number" value="32.0" step="0.1">
+            <span class="thr-sep">→</span>
+            <input class="thr-input" id="thr-incubMax" type="number" value="36.0" step="0.1">
+            <span class="thr-unit">°C</span>
+          </div>
+        </div>
+        <div class="thr-row">
+          <div class="thr-label">Humidité (%)</div>
+          <div class="thr-inputs">
+            <input class="thr-input" id="thr-humidMin" type="number" value="50" step="1">
+            <span class="thr-sep">→</span>
+            <input class="thr-input" id="thr-humidMax" type="number" value="70" step="1">
+            <span class="thr-unit">%</span>
+          </div>
+        </div>
+        <button class="apply-btn" onclick="applyThresholds()">✓ Appliquer les seuils</button>
+      </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="section-card">
+      <div class="card-title">📋 Journal des Événements</div>
+      <div class="log-box" id="eventLog"></div>
+    </div>
+
+  </div>
+
+  <!-- STATS BOARD -->
+  <div class="stats-board">
+    <div class="stat-pill">
+      <div class="sp-label">Dernière mise à jour</div>
+      <div class="sp-value" id="stat-ts">—</div>
+    </div>
+    <div class="stat-pill">
+      <div class="sp-label">Mode données</div>
+      <div class="sp-value" id="stat-mode">Simulation</div>
+    </div>
+    <div class="stat-pill">
+      <div class="sp-label">Alarmes 1h</div>
+      <div class="sp-value" id="stat-alarms">0</div>
+    </div>
+    <div class="stat-pill">
+      <div class="sp-label">Signal WiFi</div>
+      <div class="sp-value" id="stat-rssi">—</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>NéoMonitor v1.0 · Incubateur Néonatal ESP32</span>
+    <span id="footer-ip">Non connecté à l'ESP32</span>
+  </footer>
+
+</div><!-- .app -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+/* ---- State ---- */
+let espIP        = null;
+let ws           = null;
+let polling      = null;
+let alarmCount   = 0;
+let simInterval  = null;
+let connected    = false;
+
+/* ---- Simulation locale ---- */
+const simState = {
+  tempBaby:   36.8,
+  tempIncub:  34.5,
+  humidity:   62.0,
+  fanActive:  false,
+  humidActive:false,
+  alarmActive:false,
+  alarmReason:'',
+  uptime: 0,
+  simMode: true
+};
+
+function updateSim() {
+  simState.tempBaby   += (Math.random() - 0.5) * 0.15;
+  simState.tempIncub  += (Math.random() - 0.5) * 0.2;
+  simState.humidity   += (Math.random() - 0.5) * 0.8;
+  simState.tempBaby   = +clamp(simState.tempBaby,  35.0, 39.5).toFixed(2);
+  simState.tempIncub  = +clamp(simState.tempIncub, 30.0, 38.0).toFixed(2);
+  simState.humidity   = +clamp(simState.humidity,  40.0, 80.0).toFixed(1);
+  simState.uptime    += 1;
+
+  // Auto-contrôle simulation
+  const thr = getLocalThresholds();
+  simState.fanActive   = simState.tempIncub > thr.incubTempMax;
+  simState.humidActive = simState.humidity < thr.humidMin;
+
+  let alarms = [];
+  if (simState.tempBaby  > thr.tempMax + 0.5)    alarms.push('Hyperthermie bébé!');
+  if (simState.tempBaby  < thr.tempMin - 0.5)    alarms.push('Hypothermie bébé!');
+  if (simState.tempIncub > thr.incubTempMax + 1)  alarms.push('Temp. enceinte trop haute.');
+  if (simState.tempIncub < thr.incubTempMin - 1)  alarms.push('Temp. enceinte trop basse.');
+  if (simState.humidity  < thr.humidMin - 10)     alarms.push('Humidité critique.');
+
+  simState.alarmActive = alarms.length > 0;
+  simState.alarmReason = alarms.join(' ');
+
+  const now = new Date().toISOString().replace('T',' ').substring(0,19);
+  simState.timestamp = now;
+  simState.thresholds = thr;
+  simState.rssi = -65;
+
+  processData(simState);
+}
+
+function getLocalThresholds() {
+  return {
+    tempMin:      parseFloat(document.getElementById('thr-tempMin').value)  || 36.0,
+    tempMax:      parseFloat(document.getElementById('thr-tempMax').value)  || 37.5,
+    humidMin:     parseFloat(document.getElementById('thr-humidMin').value) || 50.0,
+    humidMax:     parseFloat(document.getElementById('thr-humidMax').value) || 70.0,
+    incubTempMin: parseFloat(document.getElementById('thr-incubMin').value) || 32.0,
+    incubTempMax: parseFloat(document.getElementById('thr-incubMax').value) || 36.0,
+  };
+}
+
+function clamp(v, mn, mx) { return Math.min(Math.max(v, mn), mx); }
+
+/* ---- Connexion ESP32 ---- */
+function connectToESP() {
+  const ip = document.getElementById('espIP').value.trim();
+  if (!ip) { showToast('Entrez l\'adresse IP de l\'ESP32', 'warn'); return; }
+  espIP = ip;
+  stopSim();
+
+  // Tenter WebSocket
+  tryWebSocket(ip);
+  // Fallback HTTP polling si WS échoue
+  setTimeout(() => { if (!connected) startPolling(ip); }, 3000);
+}
+
+function tryWebSocket(ip) {
+  try {
+    ws = new WebSocket(`ws://${ip}:81`);
+    ws.onopen = () => {
+      connected = true;
+      setStatusConnected(ip);
+      logEvent('ok', `WebSocket connecté à ${ip}`);
+    };
+    ws.onmessage = (e) => {
+      try { processData(JSON.parse(e.data)); } catch(err) {}
+    };
+    ws.onerror = () => { ws = null; };
+    ws.onclose = () => {
+      connected = false;
+      if (!polling) { setStatusDisconnected(); startSim(); }
+    };
+  } catch(e) { startPolling(ip); }
+}
+
+function startPolling(ip) {
+  if (polling) clearInterval(polling);
+  fetchStatus(ip);
+  polling = setInterval(() => fetchStatus(ip), 1000);
+}
+
+async function fetchStatus(ip) {
+  try {
+    const r = await fetch(`http://${ip}/api/status`, { signal: AbortSignal.timeout(2000) });
+    const d = await r.json();
+    if (!connected) { connected = true; setStatusConnected(ip); }
+    processData(d);
+  } catch(e) {
+    if (connected) { connected = false; setStatusDisconnected(); }
+  }
+}
+
+function disconnectESP() {
+  espIP = null; connected = false;
+  if (ws)      { ws.close(); ws = null; }
+  if (polling) { clearInterval(polling); polling = null; }
+  setStatusDisconnected();
+  startSim();
+  document.getElementById('btnDisconnect').style.display = 'none';
+  document.getElementById('footer-ip').textContent = 'Non connecté à l\'ESP32';
+  logEvent('warn', 'Déconnecté de l\'ESP32');
+  showToast('Déconnecté — simulation locale active');
+}
+
+function setStatusConnected(ip) {
+  const dot  = document.getElementById('statusDot');
+  const txt  = document.getElementById('statusText');
+  dot.className = 'dot connected';
+  txt.textContent = `Connecté — ${ip}`;
+  document.getElementById('btnDisconnect').style.display = '';
+  document.getElementById('footer-ip').textContent = `ESP32 @ http://${ip}`;
+  document.getElementById('stat-mode').textContent = 'ESP32 Réel';
+  showToast(`✓ Connecté à l'ESP32 (${ip})`, 'ok');
+}
+
+function setStatusDisconnected() {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot sim';
+  document.getElementById('statusText').textContent = 'Simulation locale';
+  document.getElementById('stat-mode').textContent = 'Simulation';
+}
+
+/* ---- Simulation ---- */
+function startSim() {
+  if (simInterval) clearInterval(simInterval);
+  document.getElementById('statusDot').className = 'dot sim';
+  document.getElementById('statusText').textContent = 'Simulation locale';
+  simInterval = setInterval(updateSim, 1000);
+  logEvent('ok', 'Mode simulation locale démarré');
+}
+function stopSim() {
+  if (simInterval) { clearInterval(simInterval); simInterval = null; }
+}
+
+/* ---- Traitement données ---- */
+const tempHistory   = [];
+const incubHistory  = [];
+const humHistory    = [];
+const labels        = [];
+const MAX_PTS       = 60;
+
+function processData(d) {
+  // Mise à jour valeurs
+  updateMetric('tempBaby', d.tempBaby, d.thresholds?.tempMin || 36.0, d.thresholds?.tempMax || 37.5, 34, 40);
+  updateMetric('tempIncub', d.tempIncub, d.thresholds?.incubTempMin || 32.0, d.thresholds?.incubTempMax || 36.0, 28, 40);
+  updateMetricHumid(d.humidity, d.thresholds?.humidMin || 50, d.thresholds?.humidMax || 70);
+
+  // Actionneurs
+  document.getElementById('toggle-fan').checked = !!d.fanActive;
+  document.getElementById('toggle-hum').checked = !!d.humidActive;
+  document.getElementById('fan-sub').textContent = d.fanActive ? 'GPIO26 · ACTIF' : 'GPIO26 · Veille';
+  document.getElementById('hum-sub').textContent = d.humidActive ? 'GPIO25 · ACTIF' : 'GPIO25 · Veille';
+
+  // Alarme
+  const alarmBanner = document.getElementById('alarmBanner');
+  const alarmDot    = document.getElementById('alarm-dot');
+  if (d.alarmActive) {
+    alarmBanner.classList.add('active');
+    document.getElementById('alarmReason').textContent = d.alarmReason || 'Alarme active';
+    document.getElementById('statusDot').className = 'dot alarm';
+    document.getElementById('statusText').textContent = 'ALARME ACTIVE';
+    alarmDot.className = 'dot alarm';
+    alarmCount++;
+    document.getElementById('stat-alarms').textContent = alarmCount;
+  } else {
+    alarmBanner.classList.remove('active');
+    alarmDot.className = 'dot';
+    alarmDot.style.background = 'var(--green)';
+    if (!d.simMode && connected) {
+      document.getElementById('statusDot').className = 'dot connected';
+    }
+  }
+
+  // Système
+  const sysOK = !d.alarmActive;
+  document.getElementById('val-status').style.color = sysOK ? 'var(--green)' : 'var(--red)';
+  document.getElementById('val-status').textContent = sysOK ? 'OK' : 'ALERTE';
+  document.getElementById('sub-status').textContent = sysOK ? 'Tous paramètres normaux' : (d.alarmReason || 'Vérification requise');
+
+  // Uptime
+  if (d.uptime != null) {
+    const u = d.uptime;
+    const h = Math.floor(u/3600), m = Math.floor((u%3600)/60), s = u%60;
+    document.getElementById('sub-uptime').textContent = `Uptime : ${h}h${String(m).padStart(2,'0')}m${String(s).padStart(2,'0')}s`;
+  }
+
+  // Timestamp
+  const ts = d.timestamp || new Date().toLocaleTimeString('fr-FR');
+  document.getElementById('stat-ts').textContent = ts.substring(0,19).replace('T',' ');
+  if (d.rssi) document.getElementById('stat-rssi').textContent = `${d.rssi} dBm`;
+
+  // Seuils dans les labels
+  if (d.thresholds) {
+    document.getElementById('range-tempBaby').textContent  = `${d.thresholds.tempMin} – ${d.thresholds.tempMax}°C`;
+    document.getElementById('range-tempIncub').textContent = `${d.thresholds.incubTempMin} – ${d.thresholds.incubTempMax}°C`;
+    document.getElementById('range-humidity').textContent  = `${d.thresholds.humidMin} – ${d.thresholds.humidMax}%`;
+  }
+
+  // Graphiques
+  const now = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  labels.push(now);
+  if (d.tempBaby  != null) tempHistory.push(d.tempBaby);
+  else tempHistory.push(null);
+  if (d.tempIncub != null) incubHistory.push(d.tempIncub);
+  else incubHistory.push(null);
+  if (d.humidity  != null) humHistory.push(d.humidity);
+  else humHistory.push(null);
+
+  if (labels.length > MAX_PTS) {
+    labels.shift(); tempHistory.shift(); incubHistory.shift(); humHistory.shift();
+  }
+  chartTemp.data.labels   = labels;
+  chartTemp.data.datasets[0].data = tempHistory;
+  chartTemp.data.datasets[1].data = incubHistory;
+  chartTemp.update('none');
+
+  chartHumid.data.labels  = labels;
+  chartHumid.data.datasets[0].data = humHistory;
+  chartHumid.update('none');
+
+  // Log événements
+  if (d.alarmActive && d.alarmReason) {
+    const last = document.getElementById('eventLog').firstChild;
+    if (!last || !last.textContent.includes(d.alarmReason.substring(0,20))) {
+      logEvent('crit', d.alarmReason);
+    }
+  }
+}
+
+function updateMetric(id, val, min, max, absMin, absMax) {
+  const numEl  = document.getElementById(`num-${id}`);
+  const cardEl = document.getElementById(`card-${id}`);
+  const barEl  = document.getElementById(`bar-${id}`);
+  if (val == null || val === -999) {
+    numEl.parentElement.innerHTML = '<span class="metric-na">N/A</span>';
+    return;
+  }
+  numEl.textContent = val.toFixed(1);
+  const pct = clamp((val - absMin) / (absMax - absMin) * 100, 0, 100);
+  barEl.style.width = pct + '%';
+  if (val < min || val > max) {
+    const severe = val < min - 1 || val > max + 1;
+    cardEl.className = 'metric-card ' + (severe ? 'crit' : 'warn');
+  } else {
+    cardEl.className = 'metric-card ok';
+  }
+}
+
+function updateMetricHumid(val, min, max) {
+  const numEl  = document.getElementById('num-humidity');
+  const cardEl = document.getElementById('card-humidity');
+  const barEl  = document.getElementById('bar-humidity');
+  if (val == null || val === -999) { numEl.textContent = '—'; return; }
+  numEl.textContent = val.toFixed(1);
+  const pct = clamp((val - 20) / 80 * 100, 0, 100);
+  barEl.style.width = pct + '%';
+  if (val < min || val > max) {
+    cardEl.className = 'metric-card ' + (val < min - 10 || val > max + 10 ? 'crit' : 'warn');
+  } else {
+    cardEl.className = 'metric-card ok';
+  }
+}
+
+/* ---- Contrôle actionneurs ---- */
+async function controlActuator(type, state) {
+  const payload = {};
+  payload[type] = state;
+  logEvent('ok', `${type} → ${state ? 'ACTIVÉ' : 'désactivé'}`);
+  if (!espIP) return;
+  try {
+    await fetch(`http://${espIP}/api/control`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+  } catch(e) { logEvent('warn', 'Envoi commande échoué (simulation)'); }
+}
+
+async function resetAlarm() {
+  logEvent('warn', 'Alarme acquittée par opérateur');
+  document.getElementById('alarmBanner').classList.remove('active');
+  if (espIP) {
+    try {
+      await fetch(`http://${espIP}/api/control`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({resetAlarm: true})
+      });
+    } catch(e) {}
+  }
+  simState.alarmActive = false; simState.alarmReason = '';
+}
+
+/* ---- Seuils ---- */
+async function applyThresholds() {
+  const thr = getLocalThresholds();
+  showToast('✓ Seuils appliqués', 'ok');
+  logEvent('ok', `Seuils mis à jour : bébé ${thr.tempMin}–${thr.tempMax}°C, enclos ${thr.incubTempMin}–${thr.incubTempMax}°C, humid ${thr.humidMin}–${thr.humidMax}%`);
+  if (!espIP) return;
+  try {
+    await fetch(`http://${espIP}/api/thresholds`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(thr)
+    });
+  } catch(e) { logEvent('warn', 'Envoi seuils ESP32 échoué'); }
+}
+
+/* ---- Log ---- */
+function logEvent(type, msg) {
+  const box = document.getElementById('eventLog');
+  const now = new Date().toLocaleTimeString('fr-FR');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-ts">${now}</span><span class="log-${type}">${msg}</span>`;
+  box.insertBefore(entry, box.firstChild);
+  while (box.children.length > 80) box.removeChild(box.lastChild);
+}
+
+/* ---- Toast ---- */
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = type === 'ok' ? 'rgba(52,211,153,0.4)' :
+                        type === 'warn' ? 'rgba(251,146,60,0.4)' : 'var(--border2)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ---- Charts ---- */
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const chartTemp = new Chart(document.getElementById('chartTemp'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        label: 'Bébé (°C)',
+        data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.06)',
+        tension: 0.4, borderWidth: 2, pointRadius: 0, fill: true
+      },
+      {
+        label: 'Enceinte (°C)',
+        data: [], borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.04)',
+        tension: 0.4, borderWidth: 2, pointRadius: 0, fill: true
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { intersect: false, mode: 'index' },
+    scales: {
+      x: { grid: { color: 'rgba(99,179,237,0.07)' }, ticks: { maxTicksLimit: 6 } },
+      y: { grid: { color: 'rgba(99,179,237,0.07)' }, min: 30, max: 40, ticks: { callback: v => v + '°' } }
+    },
+    plugins: {
+      legend: { labels: { color: '#94a3b8', usePointStyle: true, pointStyleWidth: 8 } },
+      tooltip: { backgroundColor: '#111827', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1 }
+    }
+  }
+});
+
+const chartHumid = new Chart(document.getElementById('chartHumid'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [{
+      label: 'Humidité (%)',
+      data: [], borderColor: '#7dd3fc', backgroundColor: 'rgba(125,211,252,0.08)',
+      tension: 0.4, borderWidth: 2, pointRadius: 0, fill: true
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    scales: {
+      x: { grid: { color: 'rgba(99,179,237,0.07)' }, ticks: { maxTicksLimit: 6 } },
+      y: { grid: { color: 'rgba(99,179,237,0.07)' }, min: 20, max: 100, ticks: { callback: v => v + '%' } }
+    },
+    plugins: {
+      legend: { labels: { color: '#94a3b8', usePointStyle: true, pointStyleWidth: 8 } },
+      tooltip: { backgroundColor: '#111827', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1 }
+    }
+  }
+});
+
+/* ---- Démarrage ---- */
+logEvent('ok', 'NéoMonitor démarré');
+logEvent('ok', 'Simulation locale active — entrez l\'IP ESP32 pour connecter');
+startSim();
+</script>
+</body>
+</html>
